@@ -1,0 +1,45 @@
+// 1. Plugin management must be first
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+        maven { url = uri("https://storage.zego.im/maven") } // ZEGOCLOUD repo
+    }
+}
+
+// 2. Load Flutter SDK path from local.properties
+import java.util.Properties
+
+def flutterSdkPath
+def localPropertiesFile = new File(rootDir, "local.properties")
+if (localPropertiesFile.exists()) {
+    Properties properties = new Properties()
+    properties.load(new FileInputStream(localPropertiesFile))
+    flutterSdkPath = properties.getProperty("flutter.sdk")
+    if (flutterSdkPath == null) {
+        throw new GradleException("flutter.sdk not set in local.properties")
+    }
+} else {
+    throw new GradleException("local.properties not found. Run 'flutter pub get' first.")
+}
+
+// 3. Include Flutter Gradle tools
+includeBuild("$flutterSdkPath/packages/flutter_tools/gradle")
+
+// 4. Include app module
+include ":app"
+
+// 5. Redirect build directories
+rootProject.buildDir = '../build'
+subprojects {
+    project.buildDir = "${rootProject.buildDir}/${project.name}"
+}
+subprojects {
+    project.evaluationDependsOn(':app')
+}
+
+// 6. Clean task
+tasks.register("clean", Delete) {
+    delete rootProject.layout.buildDirectory
+}
